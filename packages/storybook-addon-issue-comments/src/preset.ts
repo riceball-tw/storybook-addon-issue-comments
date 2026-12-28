@@ -33,7 +33,7 @@ export function managerHead(head = '', options: Options) {
     (options.configType === 'PRODUCTION'
       ? options.publishComments === true
       : getToken(tracker) !== undefined);
-  return `${head}\n${settingsScript({ tracker, hasFiles })}`;
+  return `${head}\n${settingsScript({ tracker, hasFiles, storybookId: options.storybookId })}`;
 }
 
 /** Only runs in development. */

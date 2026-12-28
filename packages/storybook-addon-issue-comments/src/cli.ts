@@ -45,8 +45,14 @@ try {
 }
 
 async function list(wanted?: string) {
-  const { configDir, tracker } = await readConfig();
-  const { tasks, skipped } = await fetchTasks(tracker, readStoryIndex(configDir), findToken(tracker));
+  const { configDir, tracker, storybookId } = await readConfig();
+  const { tasks, skipped } = await fetchTasks(
+    tracker,
+    readStoryIndex(configDir),
+    findToken(tracker),
+    undefined,
+    storybookId,
+  );
   if (skipped.length > 0) {
     const numbers = skipped.map((id) => `#${id}`).join(', ');
     console.error(`Skipped comments from outside the project: ${numbers}`);
@@ -61,7 +67,7 @@ async function list(wanted?: string) {
 async function fix() {
   // It switches branches and pushes, which nobody expects in their own checkout.
   if (!process.env.CI) throw new Error('"fix" is for CI. In Claude Code, use the skill /fix-pins');
-  const { configDir, tracker } = await readConfig();
+  const { configDir, tracker, storybookId } = await readConfig();
   if (tracker.provider !== 'gitlab') throw new Error('"fix" only works with GitLab');
   const token = process.env.GITLAB_TOKEN;
   if (!token) throw new Error('set the CI variable GITLAB_TOKEN to a project access token');
@@ -69,6 +75,7 @@ async function fix() {
   const succeeded = await fixComments({
     tracker,
     configDir,
+    storybookId,
     token,
     mention: values.mention,
     maxBudget: values['max-budget'],
@@ -80,9 +87,10 @@ async function fix() {
 
 async function readConfig() {
   const configDir = resolve(values['config-dir']);
-  const tracker = resolveTracker(await readOptions(configDir), configDir);
+  const options = await readOptions(configDir);
+  const tracker = resolveTracker(options, configDir);
   if (!tracker) throw new Error('set the "repository" option of the addon');
-  return { configDir, tracker };
+  return { configDir, tracker, storybookId: options.storybookId };
 }
 
 /** The same options as in Storybook. */

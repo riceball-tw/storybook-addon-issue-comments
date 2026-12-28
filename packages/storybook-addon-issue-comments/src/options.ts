@@ -12,6 +12,11 @@ export interface AddonOptions {
    * the published Storybook can read them.
    */
   publishComments?: boolean;
+  /**
+   * Tells Storybooks apart that keep their comments in the same repository. In a composition, also
+   * the key of the ref.
+   */
+  storybookId?: string;
 }
 
 /** Undefined if nothing is set and git does not know either. */

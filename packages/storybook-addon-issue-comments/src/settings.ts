@@ -6,6 +6,8 @@ export interface Settings {
   tracker?: IssueTracker;
   /** Storybook serves the comments itself, see `source.ts`. */
   hasFiles?: boolean;
+  /** See `AddonOptions`. */
+  storybookId?: string;
 }
 
 declare global {

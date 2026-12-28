@@ -1,6 +1,6 @@
 {
   "name": "storybook-addon-issue-comments",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Pin comments to stories, saved as GitHub or GitLab issues. No backend needed.",
   "keywords": [
     "storybook-addon",

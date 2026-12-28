@@ -1,4 +1,4 @@
-import type { Placement } from './anchor.ts';
+import { type Placement, isFromStorybook } from './anchor.ts';
 import type { IssueTracker } from './issue.ts';
 import { type Reply, type Thread, fetchMembers, fetchReplies, fetchThreads } from './threads.ts';
 
@@ -30,6 +30,8 @@ export interface Task {
  * Anyone can open issues in a public repository, so comments and replies from outside the project
  * are left out: an agent would act on them.
  *
+ * Comments of other Storybooks with the same repository are left out as well.
+ *
  * With `mention`, such as "@claude", only those are included in which someone asks for an answer.
  */
 export async function fetchTasks(
@@ -37,8 +39,11 @@ export async function fetchTasks(
   index: StoryIndex,
   token?: string,
   mention?: string,
+  storybookId?: string,
 ) {
-  const threads = await fetchThreads(tracker, token);
+  const threads = (await fetchThreads(tracker, token)).filter(({ anchor }) =>
+    isFromStorybook(anchor, storybookId),
+  );
   const members =
     tracker.provider === 'gitlab' && threads.length > 0 ? await fetchMembers(tracker, token) : null;
   const isTrusted = ({ author, fromTeam }: { author: string; fromTeam?: boolean }) =>
@@ -78,7 +83,7 @@ function isWaiting(thread: Thread, replies: Reply[], mention: string) {
 }
 
 function toTask(thread: Thread, replies: Task['replies'], index: StoryIndex): Task {
-  const { storyId, ...pin } = thread.anchor;
+  const { storyId, storybookId: _, ...pin } = thread.anchor;
   const entry = index.entries[storyId];
   const args = thread.args ? `&args=${encodeURIComponent(thread.args)}` : '';
   return {

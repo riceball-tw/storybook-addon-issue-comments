@@ -7,9 +7,10 @@ import {
   LinkIcon,
 } from '@storybook/icons';
 // Storybook compiles manager files with classic JSX, which needs React in scope.
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { Button, ToggleButton } from 'storybook/internal/components';
 import { useChannel, useStorybookApi } from 'storybook/manager-api';
+import { type SupportedRefs, addressedTo, onlyFrom } from './composition.ts';
 import {
   type CanvasPin,
   DRAFT_ID,
@@ -19,7 +20,7 @@ import {
   type StatusPayload,
   type SyncPayload,
 } from './events.ts';
-import type { ThreadStore } from './threadStore.ts';
+import type { ThreadStores } from './threadStore.ts';
 import { countReplies } from './threads.ts';
 import { useCopy } from './useCopy.ts';
 import { useSelectedPin, useThreads } from './usePins.ts';
@@ -29,13 +30,20 @@ const SHORTCUT = ['alt', 'C'];
 interface PinToolProps {
   addonId: string;
   panelId: string;
-  store: ThreadStore;
+  stores: ThreadStores;
+  supportedRefs: SupportedRefs;
 }
 
-export function PinTool({ addonId, panelId, store }: PinToolProps) {
+export function PinTool({ addonId, panelId, stores, supportedRefs }: PinToolProps) {
   const api = useStorybookApi();
-  const { anchor, token, isStale, link, select, place, clear } = useSelectedPin();
-  const { threads } = useThreads(store);
+  const { refId, anchor, token, isStale, link, select, place, clear } = useSelectedPin(
+    stores.settings,
+  );
+  const { threads } = useThreads(stores);
+  const isSupported = useSyncExternalStore(
+    supportedRefs.subscribe,
+    () => !refId || supportedRefs.has(refId),
+  );
   const [commenting, setCommenting] = useState(false);
   const [hidden, setHidden] = useState(false);
   const [detached, setDetached] = useState<string[]>([]);
@@ -65,32 +73,33 @@ export function PinTool({ addonId, panelId, store }: PinToolProps) {
 
   const emit = useChannel(
     {
-      [EVENTS.READY]: () => emit(EVENTS.SYNC, { commenting, pins } satisfies SyncPayload),
-      [EVENTS.PLACED]: (placement: PlacedPayload) => {
+      [EVENTS.READY]: onlyFrom(refId, () => sync({ commenting, pins })),
+      [EVENTS.PLACED]: onlyFrom(refId, (placement: PlacedPayload) => {
         setCommenting(false);
         place(placement);
         openPanel();
-      },
-      [EVENTS.SELECTED]: ({ id }: SelectedPayload) => {
+      }),
+      [EVENTS.SELECTED]: onlyFrom(refId, ({ id }: SelectedPayload) => {
         const thread = threads.find((candidate) => candidate.id === id);
         if (thread) select(thread.token);
         openPanel();
-      },
-      [EVENTS.CANCELLED]: () => setCommenting(false),
-      [EVENTS.STATUS]: (status: StatusPayload) => setDetached(status.detached),
+      }),
+      [EVENTS.CANCELLED]: onlyFrom(refId, () => setCommenting(false)),
+      [EVENTS.STATUS]: onlyFrom(refId, (status: StatusPayload) => setDetached(status.detached)),
     },
-    [api, select, place, commenting, pins, threads],
+    [api, refId, select, place, commenting, pins, threads],
   );
 
-  useEffect(() => {
-    emit(EVENTS.SYNC, { commenting, pins } satisfies SyncPayload);
-  }, [emit, commenting, pins]);
-
-  // Leaving the canvas (e.g. for a docs page) unmounts the tool.
-  useEffect(
-    () => () => emit(EVENTS.SYNC, { commenting: false, pins: [] } satisfies SyncPayload),
-    [emit],
+  const sync = useCallback(
+    (state: SyncPayload) => emit(EVENTS.SYNC, { ...state, ...addressedTo(refId) }),
+    [emit, refId],
   );
+
+  useEffect(() => sync({ commenting, pins }), [sync, commenting, pins]);
+
+  // Leaving the canvas (e.g. for a docs page) unmounts the tool. The iframe of a composed Storybook
+  // also stays around when another one is shown.
+  useEffect(() => () => sync({ commenting: false, pins: [] }), [sync]);
 
   // Storybook keeps custom params when switching stories; a pin only belongs to one.
   useEffect(() => {
@@ -115,6 +124,8 @@ export function PinTool({ addonId, panelId, store }: PinToolProps) {
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
   }, [commenting]);
+
+  if (!isSupported) return null;
 
   return (
     <>
