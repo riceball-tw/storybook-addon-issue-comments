@@ -43,6 +43,7 @@ addons: [
 | `repository` | Web address of the repository. Self-hosted servers work too. |
 | `provider` | `'github'` or `'gitlab'`. Only needed if the address does not contain either. |
 | `publishComments` | For private repositories, see [below](#private-repositories). Off by default. |
+| `storybookId`, `defaultStorybookId` | For several Storybooks in one repository, see [below](#several-storybooks). |
 
 ## Use
 
@@ -178,6 +179,36 @@ jobs:
 In GitLab CI, add a project access token with the scope `read_api` as the masked variable
 `GITLAB_TOKEN`. To rebuild for new comments, use a pipeline schedule, or a webhook that triggers a
 pipeline.
+
+## Several Storybooks
+
+If Storybooks keep their comments in the same repository, give each its own `storybookId`. Otherwise,
+a comment also shows up on a story with the same id in another Storybook.
+
+```ts
+options: { storybookId: 'react' }
+```
+
+Comments from before that do not tell where they belong, and show up in all of them. To assign them
+to one Storybook, set `defaultStorybookId` to its id in every Storybook.
+
+### Composition
+
+Comments also work on the stories of
+[composed Storybooks](https://storybook.js.org/docs/sharing/storybook-composition). Add the addon to
+the Storybook that has the `refs`, and to each one it shows. The key of a ref has to be the
+`storybookId` of that Storybook:
+
+```ts
+refs: {
+  react: { title: 'React', url: 'https://example.com/react' },
+},
+```
+
+- There is no comment button on stories of a Storybook without the addon.
+- `publishComments` is only needed in the composed Storybooks. The browser reads their files, so a
+  server on another domain has to allow that with CORS.
+- With `storybook dev`, composed Storybooks do not give away the comments of a private repository.
 
 ## Good to know
 

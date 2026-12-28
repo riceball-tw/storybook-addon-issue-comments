@@ -1,8 +1,9 @@
 import { execFileSync } from 'node:child_process';
+import type { StorybookIdentity } from './anchor.ts';
 import { type IssueTracker, repositoryUrl } from './issue.ts';
 
 /** Options of the addon in Storybook's main config. */
-export interface AddonOptions {
+export interface AddonOptions extends StorybookIdentity {
   /** Address of the repository that gets the issues. Defaults to the git remote `origin`. */
   repository?: string;
   /** Only needed if the address does not tell, as with some self-hosted servers. */

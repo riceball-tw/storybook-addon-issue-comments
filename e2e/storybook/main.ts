@@ -4,7 +4,8 @@ import type { StorybookConfig } from '@storybook/react-vite';
 const config: StorybookConfig = {
   framework: '@storybook/react-vite',
   stories: ['./*.stories.tsx'],
-  addons: [
+  // Not every Storybook in a composition has the addon.
+  addons: process.env.E2E_PLAIN ? [] : [
     {
       name: 'storybook-addon-issue-comments',
       options: {

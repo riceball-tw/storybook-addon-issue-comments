@@ -15,8 +15,9 @@ export class Canvas {
   readonly section: Locator;
   readonly commentToggle: Locator;
 
-  constructor(readonly page: Page) {
-    this.frame = page.frameLocator('#storybook-preview-iframe');
+  /** With a ref, the story of a composed Storybook. */
+  constructor(readonly page: Page, ref?: string) {
+    this.frame = page.frameLocator(ref ? `#storybook-ref-${ref}` : '#storybook-preview-iframe');
     this.saveButton = this.frame.getByRole('button', { name: 'Save' });
     this.pin = this.frame.locator('#storybook-pins-overlay .pin');
     this.section = this.frame.locator('#storybook-pins-overlay .section');

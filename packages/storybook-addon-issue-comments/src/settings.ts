@@ -1,7 +1,8 @@
+import type { StorybookIdentity } from './anchor.ts';
 import type { IssueTracker } from './issue.ts';
 
 /** What the preset, which knows the options, hands to the manager through the page. */
-export interface Settings {
+export interface Settings extends StorybookIdentity {
   /** Without it, comments can only be copied. */
   tracker?: IssueTracker;
   /** Storybook serves the comments itself, see `source.ts`. */

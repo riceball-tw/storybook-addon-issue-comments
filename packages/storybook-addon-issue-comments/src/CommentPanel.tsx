@@ -5,19 +5,20 @@ import { Badge, Button, EmptyTabContent } from 'storybook/internal/components';
 import { useChannel, useStorybookApi } from 'storybook/manager-api';
 import { styled } from './styled.ts';
 import { Composer } from './Composer.tsx';
+import { onlyFrom } from './composition.ts';
 import { EVENTS, type StatusPayload } from './events.ts';
 import type { IssueTracker } from './issue.ts';
 import { Note } from './Note.ts';
 import { ThreadList } from './ThreadList.tsx';
-import type { ThreadStore } from './threadStore.ts';
+import type { ThreadStores } from './threadStore.ts';
 import { useSelectedPin, useThreads } from './usePins.ts';
 
 const Footer = styled.div({ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 15px' });
 
-export function CommentPanel({ tracker, store }: { tracker?: IssueTracker; store: ThreadStore }) {
+export function CommentPanel({ tracker, stores }: { tracker?: IssueTracker; stores: ThreadStores }) {
   const api = useStorybookApi();
-  const { storyId, token, link, select, clear } = useSelectedPin();
-  const { threads, loading, settled, error, savedAt } = useThreads(store);
+  const { refId, storyKey, token, link, select, clear } = useSelectedPin(stores.settings);
+  const { store, threads, loading, settled, error, savedAt } = useThreads(stores);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [detached, setDetached] = useState<string[]>([]);
   const [hasPlaced, setHasPlaced] = useState(false);
@@ -25,20 +26,20 @@ export function CommentPanel({ tracker, store }: { tracker?: IssueTracker; store
   const focusRequested = useRef(false);
   const submittedStory = useRef<string | null>(null);
 
-  const setComment = (text: string) => setDrafts((current) => ({ ...current, [storyId]: text }));
+  const setComment = (text: string) => setDrafts((current) => ({ ...current, [storyKey]: text }));
 
   useChannel(
     {
-      [EVENTS.PLACED]: () => {
+      [EVENTS.PLACED]: onlyFrom(refId, () => {
         setHasPlaced(true);
         focusRequested.current = true;
         // Kept until now, in case the issue page was closed without submitting.
-        if (submittedStory.current === storyId) setComment('');
+        if (submittedStory.current === storyKey) setComment('');
         submittedStory.current = null;
-      },
-      [EVENTS.STATUS]: (status: StatusPayload) => setDetached(status.detached),
+      }),
+      [EVENTS.STATUS]: onlyFrom(refId, (status: StatusPayload) => setDetached(status.detached)),
     },
-    [storyId],
+    [refId, storyKey],
   );
 
   // The panel may take a few renders to open, so retry until the focus lands.
@@ -63,11 +64,11 @@ export function CommentPanel({ tracker, store }: { tracker?: IssueTracker; store
           isDelayed={savedAt !== null}
           story={`${story.title} / ${story.name}`}
           pinLink={link}
-          comment={drafts[storyId] ?? ''}
+          comment={drafts[storyKey] ?? ''}
           textareaRef={textarea}
           onChange={setComment}
           onIssueOpened={(popup) => {
-            submittedStory.current = storyId;
+            submittedStory.current = storyKey;
             store.expectChange(popup);
           }}
         />
@@ -111,8 +112,8 @@ export function CommentPanel({ tracker, store }: { tracker?: IssueTracker; store
   );
 }
 
-export function CommentPanelTitle({ store }: { store: ThreadStore }) {
-  const { threads } = useThreads(store);
+export function CommentPanelTitle({ stores }: { stores: ThreadStores }) {
+  const { threads } = useThreads(stores);
   return (
     <>
       Comments {threads.length > 0 && <Badge compact>{threads.length}</Badge>}

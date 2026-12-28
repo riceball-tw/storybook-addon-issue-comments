@@ -12,12 +12,12 @@ export interface ThreadsFile {
 }
 
 /** Where the browser gets comments from. */
-export function createSource({ tracker, hasFiles }: Settings) {
+export function createSource({ tracker, hasFiles }: Settings, baseUrl = '') {
   /** Without its files, Storybook can still show the comments of a public repository. */
   async function read<T>(file: string, fallback: () => Promise<T>): Promise<T> {
     if (hasFiles) {
       try {
-        const response = await fetch(file, { cache: 'no-store' });
+        const response = await fetch(baseUrl + file, { cache: 'no-store' });
         if (response.ok) return await response.json();
       } catch {
         // Offline, or not JSON: some servers answer with a page if a file is missing.

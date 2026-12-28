@@ -19,10 +19,33 @@ export interface ThreadState {
 
 export type ThreadStore = ReturnType<typeof createThreadStore>;
 
+/** Every composed Storybook has saved its own comments, so each gets a store once it is opened. */
+export function createThreadStores(settings: Settings) {
+  const stores = new Map<string, ThreadStore>();
+  return {
+    settings,
+    /** `refUrl` is the address of a composed Storybook, and undefined for this one. */
+    get(refUrl?: string) {
+      const baseUrl = refUrl === undefined ? '' : `${refUrl.replace(/\/+$/, '')}/`;
+      let store = stores.get(baseUrl);
+      if (!store) {
+        // Whether a ref has files only shows when asking for them.
+        const hasFiles = refUrl === undefined ? settings.hasFiles : true;
+        store = createThreadStore({ ...settings, hasFiles }, baseUrl);
+        stores.set(baseUrl, store);
+        store.start();
+      }
+      return store;
+    },
+  };
+}
+
+export type ThreadStores = ReturnType<typeof createThreadStores>;
+
 /** Shared by the toolbar, the panel and the panel's title. */
-export function createThreadStore(settings: Settings) {
+export function createThreadStore(settings: Settings, baseUrl?: string) {
   const { tracker } = settings;
-  const source = createSource(settings);
+  const source = createSource(settings, baseUrl);
   let state: ThreadState = {
     threads: [],
     loading: false,

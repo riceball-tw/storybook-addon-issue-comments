@@ -22,6 +22,7 @@ let token: { value: string | undefined } | undefined;
 let savedComments: Promise<string> | undefined;
 
 export function managerHead(head = '', options: Options) {
+  const { storybookId, defaultStorybookId } = options;
   const tracker = resolveTracker(options, options.configDir);
   if (!tracker) {
     logger.warn(
@@ -33,7 +34,7 @@ export function managerHead(head = '', options: Options) {
     (options.configType === 'PRODUCTION'
       ? options.publishComments === true
       : getToken(tracker) !== undefined);
-  return `${head}\n${settingsScript({ tracker, hasFiles })}`;
+  return `${head}\n${settingsScript({ tracker, hasFiles, storybookId, defaultStorybookId })}`;
 }
 
 /** Only runs in development. */

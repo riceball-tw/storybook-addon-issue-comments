@@ -1,6 +1,7 @@
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import type { StorybookIdentity } from '../anchor.ts';
 import type { IssueTracker } from '../issue.ts';
 import { readStoryIndex } from '../storybook.ts';
 import { type Task, fetchTasks } from '../tasks.ts';
@@ -12,6 +13,7 @@ import { takeScreenshot } from './screenshot.ts';
 export interface FixOptions extends Pick<ClaudeOptions, 'model' | 'maxBudget'> {
   tracker: IssueTracker;
   configDir: string;
+  identity?: StorybookIdentity;
   token: string;
   /** The word that asks for a fix, e.g. "@claude". */
   mention: string;
@@ -24,8 +26,9 @@ export interface FixOptions extends Pick<ClaudeOptions, 'model' | 'maxBudget'> {
  * is left to do follows from the replies alone, so it does not matter what starts this, or how often.
  */
 export async function fixComments(options: FixOptions) {
-  const { tracker, configDir, token, mention } = options;
-  const { tasks } = await fetchTasks(tracker, readStoryIndex(configDir), token, mention);
+  const { tracker, configDir, identity, token, mention } = options;
+  const index = readStoryIndex(configDir);
+  const { tasks } = await fetchTasks(tracker, index, token, mention, identity);
   console.log(tasks.length === 0 ? `No comment asks for ${mention}.` : `${tasks.length} to fix.`);
 
   const gitlab = createGitLab(tracker, token);
