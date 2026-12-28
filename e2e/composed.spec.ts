@@ -75,7 +75,6 @@ for (const ref of ['vue', 'react'] as const) {
 
 test('comments come from the Storybook of the story', async ({ canvas: _, page }) => {
   await useTracker(page, GITLAB);
-  await set(page, { defaultStorybookId: 'vue' });
   const tokens = [PINS.vue, PINS.react, OLD_PIN];
   await useSavedComments(page, 'vue', tokens);
   await useSavedComments(page, 'react', tokens);
@@ -89,7 +88,7 @@ test('comments come from the Storybook of the story', async ({ canvas: _, page }
   // Same story id, so only the Storybook tells them apart. The other iframe stays in the page.
   const react = new Canvas(page, 'react');
   await selectCard(page, 'react');
-  await expect(react.pin).toHaveText(['2']);
+  await expect(react.pin).toHaveText(['2', '3']);
   await expect(page).not.toHaveURL(/pin=/);
   await expect(vue.pin).toHaveCount(0);
 
@@ -150,20 +149,18 @@ test('a Storybook only shows its own comments', async ({ canvas, page }) => {
     pinIssue(2, 'For React', PINS.react),
     pinIssue(3, 'From before', OLD_PIN),
   ]);
-  await set(page, { storybookId: 'react', defaultStorybookId: 'vue' });
+  await set(page, { storybookId: 'react' });
   await canvas.open(CARD);
-  await expect(canvas.pin).toHaveText(['2']);
+  await expect(canvas.pin).toHaveText(['2', '3']);
 });
 
 test('which Storybook a pin belongs to', () => {
   const old = decodeAnchor(OLD_PIN)!;
   const vue = decodeAnchor(PINS.vue)!;
-  expect(isFromStorybook(vue, { storybookId: 'vue' })).toBe(true);
-  expect(isFromStorybook(vue, { storybookId: 'react' })).toBe(false);
-  expect(isFromStorybook(vue, {})).toBe(true);
-  expect(isFromStorybook(old, { storybookId: 'react' })).toBe(true);
-  expect(isFromStorybook(old, { storybookId: 'react', defaultStorybookId: 'vue' })).toBe(false);
-  expect(isFromStorybook(old, { storybookId: 'vue', defaultStorybookId: 'vue' })).toBe(true);
+  expect(isFromStorybook(vue, 'vue')).toBe(true);
+  expect(isFromStorybook(vue, 'react')).toBe(false);
+  expect(isFromStorybook(vue)).toBe(true);
+  expect(isFromStorybook(old, 'react')).toBe(true);
   expect(decodeAnchor(pinOn(SAVE, { storybookId: 1 as unknown as string }))).toBeNull();
 });
 
@@ -185,11 +182,8 @@ test('agents only get the comments of their Storybook', async () => {
         : [{ username: 'alice', access_level: 30, state: 'active' }],
     );
   try {
-    const { tasks } = await fetchTasks(GITLAB, { entries: {} }, undefined, undefined, {
-      storybookId: 'react',
-      defaultStorybookId: 'vue',
-    });
-    expect(tasks.map(({ issue }) => issue)).toEqual(['2']);
+    const { tasks } = await fetchTasks(GITLAB, { entries: {} }, undefined, undefined, 'react');
+    expect(tasks.map(({ issue }) => issue)).toEqual(['2', '3']);
     expect(tasks[0].pin).not.toHaveProperty('storybookId');
   } finally {
     globalThis.fetch = original;

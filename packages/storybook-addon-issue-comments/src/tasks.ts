@@ -1,4 +1,4 @@
-import { type Placement, type StorybookIdentity, isFromStorybook } from './anchor.ts';
+import { type Placement, isFromStorybook } from './anchor.ts';
 import type { IssueTracker } from './issue.ts';
 import { type Reply, type Thread, fetchMembers, fetchReplies, fetchThreads } from './threads.ts';
 
@@ -30,7 +30,7 @@ export interface Task {
  * Anyone can open issues in a public repository, so comments and replies from outside the project
  * are left out: an agent would act on them.
  *
- * Comments of other Storybooks with the same repository are left out as well, see `identity`.
+ * Comments of other Storybooks with the same repository are left out as well.
  *
  * With `mention`, such as "@claude", only those are included in which someone asks for an answer.
  */
@@ -39,10 +39,10 @@ export async function fetchTasks(
   index: StoryIndex,
   token?: string,
   mention?: string,
-  identity: StorybookIdentity = {},
+  storybookId?: string,
 ) {
   const threads = (await fetchThreads(tracker, token)).filter(({ anchor }) =>
-    isFromStorybook(anchor, identity),
+    isFromStorybook(anchor, storybookId),
   );
   const members =
     tracker.provider === 'gitlab' && threads.length > 0 ? await fetchMembers(tracker, token) : null;

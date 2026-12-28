@@ -1,9 +1,8 @@
 import { execFileSync } from 'node:child_process';
-import type { StorybookIdentity } from './anchor.ts';
 import { type IssueTracker, repositoryUrl } from './issue.ts';
 
 /** Options of the addon in Storybook's main config. */
-export interface AddonOptions extends StorybookIdentity {
+export interface AddonOptions {
   /** Address of the repository that gets the issues. Defaults to the git remote `origin`. */
   repository?: string;
   /** Only needed if the address does not tell, as with some self-hosted servers. */
@@ -13,6 +12,11 @@ export interface AddonOptions extends StorybookIdentity {
    * the published Storybook can read them.
    */
   publishComments?: boolean;
+  /**
+   * Tells Storybooks apart that keep their comments in the same repository. In a composition, also
+   * the key of the ref.
+   */
+  storybookId?: string;
 }
 
 /** Undefined if nothing is set and git does not know either. */

@@ -1,38 +1,29 @@
 import { useMemo, useSyncExternalStore } from 'react';
 import { useStorybookApi, useStorybookState } from 'storybook/manager-api';
-import {
-  type Placement,
-  type StorybookIdentity,
-  decodeAnchor,
-  encodeAnchor,
-  isFromStorybook,
-} from './anchor.ts';
+import { type Placement, decodeAnchor, encodeAnchor, isFromStorybook } from './anchor.ts';
+import type { Settings } from './settings.ts';
 import type { ThreadStores } from './threadStore.ts';
 
 const PIN_PARAM = 'pin';
 
 /** The story on display, which may come from a composed Storybook (ref). */
-function useStory({ storybookId: ownId, defaultStorybookId }: StorybookIdentity) {
+function useStory(settings: Settings) {
   // Storybook leaves the ref out of the story id, so pins fit the story in either Storybook.
   const { storyId, refId } = useStorybookState();
-  return useMemo(() => {
-    const identity = { storybookId: refId ?? ownId, defaultStorybookId };
-    return { storyId, refId, identity };
-  }, [storyId, refId, ownId, defaultStorybookId]);
+  return { storyId, refId, storybookId: refId ?? settings.storybookId };
 }
 
 /** The URL is the source of truth for the selected pin, so every pin is a shareable link. */
-export function useSelectedPin(settings: StorybookIdentity) {
+export function useSelectedPin(settings: Settings) {
   const api = useStorybookApi();
   const { customQueryParams } = useStorybookState();
-  const { storyId, refId, identity } = useStory(settings);
+  const { storyId, refId, storybookId } = useStory(settings);
   const token: string | undefined = customQueryParams?.[PIN_PARAM];
 
   return useMemo(() => {
     const linked = decodeAnchor(token);
     const anchor =
-      linked?.storyId === storyId && isFromStorybook(linked, identity) ? linked : null;
-    const { storybookId } = identity;
+      linked?.storyId === storyId && isFromStorybook(linked, storybookId) ? linked : null;
     const select = (pin: string) => api.applyQueryParams({ [PIN_PARAM]: pin });
     return {
       refId,
@@ -55,21 +46,21 @@ export function useSelectedPin(settings: StorybookIdentity) {
       clear: () => api.applyQueryParams({ [PIN_PARAM]: null }, { replace: true }),
     };
     // The link also carries args and globals, which are part of the custom params.
-  }, [api, storyId, refId, identity, token, customQueryParams]);
+  }, [api, storyId, refId, storybookId, token, customQueryParams]);
 }
 
 /** The comments on the current story, and the store they come from. */
 export function useThreads(stores: ThreadStores) {
   const api = useStorybookApi();
-  const { storyId, refId, identity } = useStory(stores.settings);
+  const { storyId, refId, storybookId } = useStory(stores.settings);
   const store = stores.get(refId ? api.getRefs()[refId]?.url : undefined);
   const state = useSyncExternalStore(store.subscribe, store.getState);
   const threads = useMemo(
     () =>
       state.threads.filter(
-        ({ anchor }) => anchor.storyId === storyId && isFromStorybook(anchor, identity),
+        ({ anchor }) => anchor.storyId === storyId && isFromStorybook(anchor, storybookId),
       ),
-    [state.threads, storyId, identity],
+    [state.threads, storyId, storybookId],
   );
   return { ...state, store, threads };
 }

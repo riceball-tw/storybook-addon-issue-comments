@@ -43,7 +43,7 @@ addons: [
 | `repository` | Web address of the repository. Self-hosted servers work too. |
 | `provider` | `'github'` or `'gitlab'`. Only needed if the address does not contain either. |
 | `publishComments` | For private repositories, see [below](#private-repositories). Off by default. |
-| `storybookId`, `defaultStorybookId` | For several Storybooks in one repository, see [below](#several-storybooks). |
+| `storybookId` | For several Storybooks in one repository, see [below](#several-storybooks). |
 
 ## Use
 
@@ -189,8 +189,7 @@ a comment also shows up on a story with the same id in another Storybook.
 options: { storybookId: 'react' }
 ```
 
-Comments from before that do not tell where they belong, and show up in all of them. To assign them
-to one Storybook, set `defaultStorybookId` to its id in every Storybook.
+Comments from before that do not tell where they belong, and still show up in all of them.
 
 ### Composition
 

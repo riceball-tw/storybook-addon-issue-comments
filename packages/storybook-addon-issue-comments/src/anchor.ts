@@ -14,23 +14,13 @@ export type Placement =
 
 export type Anchor = Placement & {
   storyId: string;
-  /** Tells Storybooks apart that share a repository, see `StorybookIdentity`. */
+  /** Tells Storybooks apart that share a repository, see `AddonOptions`. */
   storybookId?: string;
 };
 
-/** Which Storybook this is, if several of them keep their comments in one repository. */
-export interface StorybookIdentity {
-  /** In a composition, also the key of the ref. */
-  storybookId?: string;
-  /** The Storybook of comments that do not tell theirs. */
-  defaultStorybookId?: string;
-}
-
-/** Story ids are only unique within a Storybook. Without anything to compare, the pin may belong. */
-export function isFromStorybook(anchor: Anchor, { storybookId, defaultStorybookId }: StorybookIdentity) {
-  const origin = anchor.storybookId ?? defaultStorybookId;
-  return !origin || !storybookId || origin === storybookId;
-}
+/** Story ids are only unique within a Storybook. Pins that do not tell theirs may belong to any. */
+export const isFromStorybook = (anchor: Anchor, storybookId?: string) =>
+  !anchor.storybookId || !storybookId || anchor.storybookId === storybookId;
 
 const MAX_TOKEN_LENGTH = 4000;
 
